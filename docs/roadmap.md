@@ -1,7 +1,7 @@
 # EventFlow — Product Roadmap & Definition of Done
 
-**Версия:** 1.0  
-**Статус:** In Progress  
+**Версия:** 1.0
+**Статус:** In Progress
 **Цель:** довести EventFlow от текущего каркаса до готовой к эксплуатации системы webhook-доставки.
 
 ---
@@ -47,64 +47,68 @@
 
 ## 1.1 Базовые абстракции
 
-- [ ] Entity.
-- [ ] AggregateRoot.
-- [ ] ValueObject.
-- [ ] DomainEvent.
-- [ ] DomainException.
-- [ ] Общий подход к идентификаторам.
-- [ ] Поддержка UTC через DateTimeOffset.
+- [x] Entity.
+- [x] AggregateRoot.
+- [x] ValueObject.
+- [x] DomainEvent.
+- [x] DomainException.
+- [x] Общий подход к идентификаторам.
+- [x] Поддержка UTC через DateTimeOffset.
 
 ## 1.2 Сущности
 
-- [ ] Tenant.
-- [ ] Event.
-- [ ] Endpoint.
-- [ ] Delivery.
-- [ ] DeliveryAttempt.
+- [x] Tenant.
+- [x] Event.
+- [x] Endpoint.
+- [x] Delivery.
+- [x] DeliveryAttempt.
 
 ## 1.3 Value Objects
 
-- [ ] TenantId.
-- [ ] EventId.
-- [ ] EndpointId.
-- [ ] DeliveryId.
-- [ ] DeliveryAttemptId.
-- [ ] WebhookUrl.
-- [ ] EventType.
-- [ ] RetryPolicy.
-- [ ] DeliveryPayload.
+- [x] TenantId.
+- [x] EventId.
+- [x] EndpointId.
+- [x] DeliveryId.
+- [x] DeliveryAttemptId.
+- [x] WebhookUrl.
+- [x] EventType.
+- [x] RetryPolicy.
+- [x] DeliveryPayload.
 
 ## 1.4 Агрегаты и инварианты
 
-- [ ] Определены Aggregate Roots.
-- [ ] Определены границы агрегатов.
+- [x] Определены Aggregate Roots.
+- [x] Определены границы агрегатов.
 - [ ] Tenant изолирован от других Tenant.
-- [ ] Event нельзя создать в некорректном состоянии.
-- [ ] Endpoint нельзя активировать с некорректным URL.
-- [ ] Delivery имеет независимый жизненный цикл.
-- [ ] DeliveryAttempt принадлежит конкретной Delivery.
-- [ ] Изменение статусов происходит через доменные методы.
-- [ ] Проверены допустимые переходы состояний.
+- [x] Event нельзя создать в некорректном состоянии.
+- [x] Endpoint нельзя активировать с некорректным URL.
+- [x] Delivery имеет независимый жизненный цикл.
+- [x] DeliveryAttempt принадлежит конкретной Delivery.
+- [x] Изменение статусов происходит через доменные методы.
+- [x] Проверены допустимые переходы состояний.
+
+**Примечание по Tenant Isolation:** доменная модель хранит TenantId и связывает агрегаты через типизированные идентификаторы. Проверка согласованности Tenant между Event, Endpoint и Delivery должна быть реализована и протестирована на уровне Application/Persistence. До такой проверки критерий не закрывается.
 
 ## 1.5 Доменные события
 
-- [ ] EventReceived.
-- [ ] DeliveryCreated.
-- [ ] DeliverySucceeded.
-- [ ] DeliveryFailed.
-- [ ] DeliveryRetryScheduled.
-- [ ] DeliveryExhausted.
+- [x] EventReceived.
+- [x] DeliveryCreated.
+- [x] DeliverySucceeded.
+- [x] DeliveryFailed.
+- [x] DeliveryRetryScheduled.
+- [x] DeliveryExhausted.
 
 ## 1.6 Проверка Domain
 
-- [ ] Unit-тесты основных сущностей.
-- [ ] Unit-тесты Value Objects.
-- [ ] Unit-тесты переходов статусов.
-- [ ] Unit-тесты инвариантов.
-- [ ] Domain не зависит от Infrastructure и API.
+- [x] Unit-тесты основных сущностей.
+- [x] Unit-тесты Value Objects.
+- [x] Unit-тесты переходов статусов.
+- [x] Unit-тесты инвариантов.
+- [x] Domain не зависит от Infrastructure и API.
 
-**DoD этапа:** доменная модель полностью описывает жизненный цикл события и его независимых доставок. Все ключевые инварианты проверяются автоматизированными тестами.
+**Подтверждение тестирования:** `EventFlow.Domain.Tests` — 59 тестов пройдены, 0 ошибок. Сборка Solution — успешна, 7 проектов, 0 ошибок. Тестовый проект ссылается только на Domain; сам Domain не имеет ссылок на другие проекты.
+
+**DoD этапа:** доменная модель полностью описывает жизненный цикл события и его независимых доставок. Все ключевые инварианты проверяются автоматизированными тестами. Этап не закрывается до проверки Tenant Isolation.
 
 # Этап 2. Persistence Layer
 
