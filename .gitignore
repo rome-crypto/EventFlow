@@ -2,4 +2,88 @@
 # Данный GITIGNORE-файл был автоматически создан Microsoft(R) Visual Studio.
 ################################################################################
 
-/.vs
+# =========================
+# .NET / C#
+# =========================
+[Bb]in/
+[Oo]bj/
+[Aa]rtifacts/
+[Ll]ogs/
+*.log
+*.tlog
+*.tmp
+*.temp
+
+# NuGet
+*.nupkg
+*.snupkg
+.nuget/
+
+# Test results and coverage
+TestResults/
+**/TestResults/
+coverage/
+coverage.*
+*.coverage
+*.coveragexml
+
+# =========================
+# Visual Studio
+# =========================
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.rsuser
+*.userprefs
+
+# Rider / ReSharper
+.idea/
+_ReSharper*/
+*.sln.iml
+
+# VS Code
+.vscode/
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# =========================
+# Environment and secrets
+# =========================
+.env
+.env.*
+!.env.example
+!.env.template
+secrets/
+*.pfx
+*.p12
+*.key
+*.pem
+appsettings.Development.local.json
+appsettings.*.local.json
+
+# User secrets
+secrets.json
+
+# =========================
+# Docker
+# =========================
+.docker/
+docker-compose.override.yml
+
+# =========================
+# OS
+# =========================
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# =========================
+# Temporary files
+# =========================
+*.bak
+*.orig
+*.swp
+*.swo
+*~

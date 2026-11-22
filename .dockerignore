@@ -1,0 +1,30 @@
+# Git
+.git/
+.gitignore
+
+# .NET build artifacts
+**/bin/
+**/obj/
+**/TestResults/
+**/coverage/
+
+# IDE
+.vs/
+.idea/
+.vscode/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+**/appsettings.Development.json
+**/appsettings.*.local.json
+**/secrets/
+
+# Documentation is not needed in application images
+docs/
+
+# Temporary files
+**/*.log
+**/*.tmp
+**/*.bak

@@ -33,6 +33,13 @@ app.MapGet("/weatherforecast", () =>
 })
 .WithName("GetWeatherForecast");
 
+app.MapGet("/health/live", () =>
+    Results.Ok(new
+    {
+        status = "healthy",
+        service = "EventFlow.Api"
+    }));
+
 app.Run();
 
 record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
