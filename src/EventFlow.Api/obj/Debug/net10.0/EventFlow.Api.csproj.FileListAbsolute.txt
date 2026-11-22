@@ -8,6 +8,14 @@ C:\Users\gregory\EventFlow\src\EventFlow.Api\bin\Debug\net10.0\EventFlow.Api.dll
 C:\Users\gregory\EventFlow\src\EventFlow.Api\bin\Debug\net10.0\EventFlow.Api.pdb
 C:\Users\gregory\EventFlow\src\EventFlow.Api\bin\Debug\net10.0\Microsoft.AspNetCore.OpenApi.dll
 C:\Users\gregory\EventFlow\src\EventFlow.Api\bin\Debug\net10.0\Microsoft.OpenApi.dll
+C:\Users\gregory\EventFlow\src\EventFlow.Api\bin\Debug\net10.0\EventFlow.Application.dll
+C:\Users\gregory\EventFlow\src\EventFlow.Api\bin\Debug\net10.0\EventFlow.Contracts.dll
+C:\Users\gregory\EventFlow\src\EventFlow.Api\bin\Debug\net10.0\EventFlow.Domain.dll
+C:\Users\gregory\EventFlow\src\EventFlow.Api\bin\Debug\net10.0\EventFlow.Infrastructure.dll
+C:\Users\gregory\EventFlow\src\EventFlow.Api\bin\Debug\net10.0\EventFlow.Application.pdb
+C:\Users\gregory\EventFlow\src\EventFlow.Api\bin\Debug\net10.0\EventFlow.Infrastructure.pdb
+C:\Users\gregory\EventFlow\src\EventFlow.Api\bin\Debug\net10.0\EventFlow.Contracts.pdb
+C:\Users\gregory\EventFlow\src\EventFlow.Api\bin\Debug\net10.0\EventFlow.Domain.pdb
 C:\Users\gregory\EventFlow\src\EventFlow.Api\obj\Debug\net10.0\EventFlow.Api.csproj.AssemblyReference.cache
 C:\Users\gregory\EventFlow\src\EventFlow.Api\obj\Debug\net10.0\rpswa.dswa.cache.json
 C:\Users\gregory\EventFlow\src\EventFlow.Api\obj\Debug\net10.0\EventFlow.Api.GeneratedMSBuildEditorConfig.editorconfig
@@ -16,6 +24,7 @@ C:\Users\gregory\EventFlow\src\EventFlow.Api\obj\Debug\net10.0\EventFlow.Api.Ass
 C:\Users\gregory\EventFlow\src\EventFlow.Api\obj\Debug\net10.0\EventFlow.Api.csproj.CoreCompileInputs.cache
 C:\Users\gregory\EventFlow\src\EventFlow.Api\obj\Debug\net10.0\EventFlow.Api.MvcApplicationPartsAssemblyInfo.cs
 C:\Users\gregory\EventFlow\src\EventFlow.Api\obj\Debug\net10.0\EventFlow.Api.MvcApplicationPartsAssemblyInfo.cache
+C:\Users\gregory\EventFlow\src\EventFlow.Api\obj\Debug\net10.0\EventFlow.Api.sourcelink.json
 C:\Users\gregory\EventFlow\src\EventFlow.Api\obj\Debug\net10.0\rjimswa.dswa.cache.json
 C:\Users\gregory\EventFlow\src\EventFlow.Api\obj\Debug\net10.0\rjsmrazor.dswa.cache.json
 C:\Users\gregory\EventFlow\src\EventFlow.Api\obj\Debug\net10.0\rjsmcshtml.dswa.cache.json
@@ -31,11 +40,3 @@ C:\Users\gregory\EventFlow\src\EventFlow.Api\obj\Debug\net10.0\refint\EventFlow.
 C:\Users\gregory\EventFlow\src\EventFlow.Api\obj\Debug\net10.0\EventFlow.Api.pdb
 C:\Users\gregory\EventFlow\src\EventFlow.Api\obj\Debug\net10.0\EventFlow.Api.genruntimeconfig.cache
 C:\Users\gregory\EventFlow\src\EventFlow.Api\obj\Debug\net10.0\ref\EventFlow.Api.dll
-C:\Users\gregory\EventFlow\src\EventFlow.Api\bin\Debug\net10.0\EventFlow.Application.dll
-C:\Users\gregory\EventFlow\src\EventFlow.Api\bin\Debug\net10.0\EventFlow.Contracts.dll
-C:\Users\gregory\EventFlow\src\EventFlow.Api\bin\Debug\net10.0\EventFlow.Domain.dll
-C:\Users\gregory\EventFlow\src\EventFlow.Api\bin\Debug\net10.0\EventFlow.Infrastructure.dll
-C:\Users\gregory\EventFlow\src\EventFlow.Api\bin\Debug\net10.0\EventFlow.Application.pdb
-C:\Users\gregory\EventFlow\src\EventFlow.Api\bin\Debug\net10.0\EventFlow.Infrastructure.pdb
-C:\Users\gregory\EventFlow\src\EventFlow.Api\bin\Debug\net10.0\EventFlow.Contracts.pdb
-C:\Users\gregory\EventFlow\src\EventFlow.Api\bin\Debug\net10.0\EventFlow.Domain.pdb

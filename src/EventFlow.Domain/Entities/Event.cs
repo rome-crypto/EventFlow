@@ -1,63 +1,67 @@
-﻿
+﻿using EventFlow.Domain.Common;
+using EventFlow.Domain.Events.DomainEvents;
+using EventFlow.Domain.ValueObjects;
+
 namespace EventFlow.Domain.Entities;
 
-public sealed class Event
+public sealed class Event : AggregateRoot<EventId>
 {
-    // Для создания объекта Entity Framework Core.
     private Event() { }
 
-    public Guid Id { get; private set; }
+    public TenantId TenantId { get; private set; }
 
-    public Guid TenantId { get; private set; }
+    public EventType EventType { get; private set; } = null!;
 
-    public string EventType { get; private set; } = null!;
-
-    // JSON хранится как строка.
-    public string PayloadJson { get; private set; } = null!;
+    public DeliveryPayload Payload { get; private set; } = null!;
 
     public DateTimeOffset OccurredAt { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 
     private Event(
-        Guid tenantId,
-        string eventType,
-        string payloadJson,
+        EventId id,
+        TenantId tenantId,
+        EventType eventType,
+        DeliveryPayload payload,
         DateTimeOffset occurredAt,
         DateTimeOffset createdAt)
+        : base(id)
     {
-        Id = Guid.NewGuid();
         TenantId = tenantId;
         EventType = eventType;
-        PayloadJson = payloadJson;
+        Payload = payload;
         OccurredAt = occurredAt.ToUniversalTime();
         CreatedAt = createdAt.ToUniversalTime();
     }
 
     public static Event Create(
-        Guid tenantId,
-        string eventType,
-        string payloadJson,
+        TenantId tenantId,
+        EventType eventType,
+        DeliveryPayload payload,
         DateTimeOffset occurredAt,
         DateTimeOffset createdAt)
     {
-        if (tenantId == Guid.Empty)
+        if (tenantId.Value == Guid.Empty)
             throw new ArgumentException("TenantId cannot be empty.");
 
-        if (string.IsNullOrWhiteSpace(eventType))
-            throw new ArgumentException("EventType cannot be empty.");
+        ArgumentNullException.ThrowIfNull(eventType);
+        ArgumentNullException.ThrowIfNull(payload);
 
-        if (eventType.Length > 200)
-            throw new ArgumentException("EventType is too long.");
-
-        if (string.IsNullOrWhiteSpace(payloadJson))
-            throw new ArgumentException("Payload cannot be empty.");
-
-        return new Event(
+        var @event = new Event(
+            EventId.New(),
             tenantId,
-            eventType.Trim(),
-            payloadJson,
+            eventType,
+            payload,
             occurredAt,
             createdAt);
+
+        @event.RaiseDomainEvent(
+            new EventReceived(
+                @event.Id,
+                @event.TenantId,
+                @event.EventType.Value,
+                @event.CreatedAt));
+
+        return @event;
     }
 }
