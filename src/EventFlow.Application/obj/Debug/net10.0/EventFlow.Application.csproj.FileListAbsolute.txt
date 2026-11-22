@@ -1,0 +1,15 @@
+C:\Users\gregory\EventFlow\src\EventFlow.Application\bin\Debug\net10.0\EventFlow.Application.deps.json
+C:\Users\gregory\EventFlow\src\EventFlow.Application\bin\Debug\net10.0\EventFlow.Application.dll
+C:\Users\gregory\EventFlow\src\EventFlow.Application\bin\Debug\net10.0\EventFlow.Application.pdb
+C:\Users\gregory\EventFlow\src\EventFlow.Application\obj\Debug\net10.0\EventFlow.Application.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\gregory\EventFlow\src\EventFlow.Application\obj\Debug\net10.0\EventFlow.Application.AssemblyInfoInputs.cache
+C:\Users\gregory\EventFlow\src\EventFlow.Application\obj\Debug\net10.0\EventFlow.Application.AssemblyInfo.cs
+C:\Users\gregory\EventFlow\src\EventFlow.Application\obj\Debug\net10.0\EventFlow.Application.csproj.CoreCompileInputs.cache
+C:\Users\gregory\EventFlow\src\EventFlow.Application\obj\Debug\net10.0\EventFlow.Application.dll
+C:\Users\gregory\EventFlow\src\EventFlow.Application\obj\Debug\net10.0\refint\EventFlow.Application.dll
+C:\Users\gregory\EventFlow\src\EventFlow.Application\obj\Debug\net10.0\EventFlow.Application.pdb
+C:\Users\gregory\EventFlow\src\EventFlow.Application\obj\Debug\net10.0\ref\EventFlow.Application.dll
+C:\Users\gregory\EventFlow\src\EventFlow.Application\bin\Debug\net10.0\EventFlow.Domain.dll
+C:\Users\gregory\EventFlow\src\EventFlow.Application\bin\Debug\net10.0\EventFlow.Domain.pdb
+C:\Users\gregory\EventFlow\src\EventFlow.Application\obj\Debug\net10.0\EventFlow.Application.csproj.AssemblyReference.cache
+C:\Users\gregory\EventFlow\src\EventFlow.Application\obj\Debug\net10.0\EventFlo.EF32E471.Up2Date
