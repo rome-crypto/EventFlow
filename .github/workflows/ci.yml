@@ -41,3 +41,28 @@ jobs:
 
       - name: Build Docker images
         run: docker compose build
+
+  format-check:
+    name: Format & Verify
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore EventFlow.sln
+
+      - name: Apply formatting
+        run: dotnet format EventFlow.sln --no-restore
+
+      - name: Verify formatting
+        run: dotnet format EventFlow.sln --verify-no-changes --no-restore
+
+      - name: Check for formatting changes
+        run: git diff --exit-code
