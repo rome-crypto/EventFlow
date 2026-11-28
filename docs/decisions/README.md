@@ -16,6 +16,8 @@ ADR фиксируют существенные решения, их конте�
 | ADR-006 | UTC Time Handling |
 | ADR-007 | Minimal Domain Statuses |
 | ADR-008 | Local Infrastructure and CI |
+| ADR-009 | PostgreSQL Persistence и Entity Framework Core |
+| ADR-010 | External Database Configuration |
 
 ## Правила
 
