@@ -53,16 +53,6 @@ EventFlow — система приёма событий и их последу�
 - Реализует репозитории и механизмы хранения.
 - Обеспечивает технические детали транзакций и взаимодействия с брокером.
 
-## Tenant Isolation
-
-Tenant Isolation является сквозным требованием системы.
-
-На уровне Domain агрегаты содержат типизированные идентификаторы Tenant. Однако Domain не загружает связанные агрегаты самостоятельно, поэтому одного наличия `TenantId` недостаточно для гарантии изоляции.
-
-Проверки принадлежности данных должны выполняться при загрузке и координации агрегатов в Application/Persistence. Дополнительно должны быть предусмотрены ограничения хранения и автоматизированные интеграционные тесты.
-
-Критерий Tenant Isolation не считается завершённым до реализации и проверки этих механизмов.
-
 ## Целевой поток обработки
 
 1. Клиент отправляет событие в API.
@@ -75,3 +65,136 @@ Tenant Isolation является сквозным требованием сис
 8. При необходимости планируется повторная доставка.
 
 **Важно:** это целевой поток. Не все перечисленные этапы реализованы в текущем коде.
+
+## Persistence Implementation
+
+Текущая реализация Persistence Layer находится в `EventFlow.Infrastructure`.
+
+### Технологии
+
+- Entity Framework Core 10.
+- PostgreSQL 17.
+- Npgsql Provider.
+
+### DbContext
+
+`EventFlowDbContext` предоставляет доступ к следующим сущностям:
+
+- Tenant
+- Event
+- Endpoint
+- Delivery
+- DeliveryAttempt
+
+Конфигурации сущностей находятся в `Persistence/Configurations` и применяются через `ApplyConfigurationsFromAssembly`.
+
+Миграции находятся в `Persistence/Migrations`.
+
+`EventFlowDesignTimeDbContextFactory` обеспечивает создание DbContext для EF Core Tools.
+
+### Entity Configurations
+
+- Сильные типизированные Domain ID преобразуются в Guid.
+- Payload события хранится в PostgreSQL `jsonb`.
+- Duration попытки доставки хранится в `interval`.
+- Enum-значения сохраняются в виде строк.
+- Domain Events не сохраняются ORM.
+- Настроены индексы и ограничения целостности.
+- Для связанных сущностей используются составные внешние ключи с TenantId.
+- Для DeliveryAttempt настроено каскадное удаление при удалении Delivery.
+- Уникальность пары DeliveryId и AttemptNumber обеспечивается ограничением БД.
+
+### Repositories
+
+Интерфейсы репозиториев определены в Application, реализации находятся в Infrastructure.
+
+Реализованы:
+
+- TenantRepository
+- EventRepository
+- EndpointRepository
+- DeliveryRepository
+
+DeliveryRepository обеспечивает работу с Delivery и связанными DeliveryAttempt.
+
+### Unit of Work
+
+Реализован `IUnitOfWork` и его инфраструктурная реализация.
+
+Unit of Work использует общий DbContext и обеспечивает сохранение изменений в рамках одной транзакционной границы.
+
+## Tenant Isolation
+
+Tenant Isolation является одним из ключевых архитектурных требований EventFlow.
+
+Каждый Tenant должен иметь доступ только к собственным данным. Изоляция обеспечивается на нескольких уровнях.
+
+### Persistence Layer
+
+На уровне Persistence реализованы:
+
+- Tenant-aware запросы репозиториев.
+- Проверка согласованности `TenantId` связанных записей через составные Foreign Keys.
+- Ограничение доступа к данным через tenant-scoped методы репозиториев.
+- Интеграционные тесты, проверяющие невозможность получения данных другого Tenant.
+
+### Application Layer
+
+Для полной изоляции на уровне приложения требуется:
+
+- Tenant context для определения текущего Tenant.
+- Проверка `TenantId` при выполнении сценариев Application Layer.
+- Передача Tenant context в репозитории.
+- Проверка принадлежности ресурсов текущему Tenant.
+
+### API Layer
+
+На уровне API требуется:
+
+- Определение Tenant на основании контекста аутентификации.
+- Авторизация доступа к ресурсам Tenant.
+- Предотвращение доступа к данным других Tenant через API.
+- Интеграционные тесты, подтверждающие корректность изоляции.
+
+### Current Status
+
+Изоляция на уровне Persistence Layer реализована и покрыта интеграционными тестами.
+
+Сквозная Tenant Isolation на уровнях Application и API пока не реализована и остаётся частью последующих этапов разработки.
+
+### Integration Tests
+
+Для Infrastructure используется отдельный тестовый проект с PostgreSQL через Testcontainers.
+
+Проверяются:
+
+- Применение миграций и наличие таблиц.
+- Сохранение и чтение Tenant.
+- Сохранение и чтение Event.
+- Сохранение и чтение Endpoint.
+- Сохранение и чтение Delivery вместе с DeliveryAttempt.
+- Persistence через новый DbContext.
+- Tenant-aware запросы репозиториев.
+- Tenant consistency между Delivery, Event и Endpoint через составные FK.
+- Commit и rollback Unit of Work.
+
+Тесты запускают изолированную PostgreSQL через Testcontainers. Локальная база из Docker Compose для их выполнения не требуется.
+
+Проверка сохранности данных после перезапуска PostgreSQL остаётся отдельным критерием.
+
+### Текущий статус
+
+Реализованы DbContext, конфигурации пяти сущностей, начальная миграция, репозитории и Unit of Work.
+
+Интеграционные тесты проверяют миграции, persistence основных сущностей, чтение через новый DbContext, tenant-aware запросы, tenant consistency через составные FK, а также commit и rollback транзакций.
+
+Подтверждено тестами:
+
+- Infrastructure Integration Tests: 14/14.
+- Полный Solution: 73/73.
+- Release Build: успешно.
+- Format Verification: успешно.
+
+Сохранение данных после перезапуска PostgreSQL ещё требует отдельной проверки.
+
+Полная Tenant Isolation на уровне Application/API не входит в текущую реализацию Persistence Layer и будет обеспечиваться соответствующими механизмами следующих этапов.
