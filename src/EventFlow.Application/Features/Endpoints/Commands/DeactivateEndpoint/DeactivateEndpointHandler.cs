@@ -1,12 +1,14 @@
 ﻿using EventFlow.Application.Abstractions.Persistence;
 using EventFlow.Application.Common;
 using EventFlow.Domain.ValueObjects;
+using Microsoft.Extensions.Logging;
 
 namespace EventFlow.Application.Features.Endpoints.Commands.DeactivateEndpoint;
 
 public sealed class DeactivateEndpointHandler(
     IEndpointRepository endpointRepository,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    ILogger<DeactivateEndpointHandler>? logger = null)
 {
     public async Task<ApplicationResult<EndpointDto>> HandleAsync(
         DeactivateEndpointCommand command,
@@ -35,6 +37,8 @@ public sealed class DeactivateEndpointHandler(
         endpoint.Deactivate();
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        logger?.LogInformation("Deactivated endpoint {EndpointId} for tenant {TenantId}",
+            endpoint.Id.Value, endpoint.TenantId.Value);
 
         return ApplicationResult<EndpointDto>.Success(
             new EndpointDto(

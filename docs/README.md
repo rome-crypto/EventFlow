@@ -4,6 +4,7 @@
 
 ## Разделы
 
+- [Roadmap и критерии готовности](roadmap.md)
 - [Архитектура](architecture.md)
 - [Доменная модель](domain.md)
 - [Разработка](development.md)

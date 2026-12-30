@@ -23,14 +23,20 @@ public sealed class EndpointRepository(EventFlowDbContext dbContext) : IEndpoint
 
     public async Task<IReadOnlyList<Endpoint>> ListAsync(
         TenantId tenantId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        int offset = 0, int? limit = null)
     {
-        return await dbContext.Endpoints
+        var endpoints = dbContext.Endpoints
             .Where(endpoint =>
                 endpoint.TenantId == tenantId &&
                 !endpoint.IsDeleted)
             .OrderByDescending(endpoint => endpoint.CreatedAt)
-            .ToListAsync(cancellationToken);
+            .ThenByDescending(endpoint => endpoint.Id)
+            .Skip(offset);
+        if (limit is { } count)
+            endpoints = endpoints.Take(count);
+
+        return await endpoints.ToListAsync(cancellationToken);
     }
 
     public async Task AddAsync(

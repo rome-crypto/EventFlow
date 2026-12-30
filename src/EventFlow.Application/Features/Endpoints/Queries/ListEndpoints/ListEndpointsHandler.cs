@@ -17,10 +17,15 @@ public sealed class ListEndpointsHandler(
                 ErrorCodes.Validation,
                 "TenantId cannot be empty.");
         }
+        if (query.Offset < 0 || query.Limit is < 1 or > 100)
+        {
+            return ApplicationResult<IReadOnlyList<EndpointDto>>.Failure(
+                ErrorCodes.Validation, "Offset must be non-negative and limit must be between 1 and 100.");
+        }
 
         var endpoints = await endpointRepository.ListAsync(
             TenantId.From(query.TenantId),
-            cancellationToken);
+            cancellationToken, query.Offset, query.Limit);
 
         var endpointDtos = endpoints
             .Select(endpoint => new EndpointDto(

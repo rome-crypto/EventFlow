@@ -86,6 +86,16 @@ public sealed class DeliveryConfiguration
             .HasField("_attempts")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
 
+        builder.HasMany(x => x.Replays)
+            .WithOne()
+            .HasForeignKey(replay => new { replay.DeliveryId, replay.TenantId })
+            .HasPrincipalKey(delivery => new { delivery.Id, delivery.TenantId })
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Navigation(x => x.Replays)
+            .HasField("_replays")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
         builder.HasIndex(x => new { x.TenantId, x.Status });
 
         builder.HasIndex(x => new { x.Status, x.NextAttemptAt });

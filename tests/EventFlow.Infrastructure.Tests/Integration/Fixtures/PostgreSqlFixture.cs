@@ -14,17 +14,11 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
             .WithPassword("test")
             .Build();
 
-    private DbContextOptions<EventFlowDbContext> _options = null!;
-
     public string ConnectionString => _postgres.GetConnectionString();
 
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();
-
-        _options = new DbContextOptionsBuilder<EventFlowDbContext>()
-            .UseNpgsql(ConnectionString)
-            .Options;
 
         await using var context = CreateContext();
 
@@ -33,7 +27,15 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
 
     public EventFlowDbContext CreateContext()
     {
-        return new EventFlowDbContext(_options);
+        return new EventFlowDbContext(new DbContextOptionsBuilder<EventFlowDbContext>()
+            .UseNpgsql(ConnectionString)
+            .Options);
+    }
+
+    public async Task RestartAsync()
+    {
+        await _postgres.StopAsync();
+        await _postgres.StartAsync();
     }
 
     public async Task DisposeAsync()

@@ -59,10 +59,14 @@ services:
 
   worker:
     container_name: eventflow-worker
+    profiles: [delivery]
     build:
       context: .
       dockerfile: src/EventFlow.Worker/Dockerfile
     restart: unless-stopped
+    env_file:
+      - path: .env.worker
+        required: false
     environment:
       DOTNET_ENVIRONMENT: Development
     depends_on:

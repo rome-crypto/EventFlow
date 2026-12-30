@@ -22,12 +22,64 @@ namespace EventFlow.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("EventFlow.Application.Abstractions.Persistence.DeliveryOutboxMessage", b =>
+                {
+                    b.Property<Guid>("DeliveryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("DeliveryId");
+
+                    b.HasIndex("CreatedAt", "DeliveryId")
+                        .HasFilter("\"PublishedAt\" IS NULL");
+
+                    b.HasIndex("DeliveryId", "TenantId")
+                        .IsUnique();
+
+                    b.ToTable("delivery_outbox", (string)null);
+                });
+
+            modelBuilder.Entity("EventFlow.Application.Abstractions.Persistence.PublicationKey", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .UseCollation("C");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("RequestHash")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.HasKey("TenantId", "Key");
+
+                    b.HasIndex("EventId", "TenantId");
+
+                    b.ToTable("publication_keys", (string)null);
+                });
+
             modelBuilder.Entity("EventFlow.Domain.Entities.Delivery", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
                     b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("AttemptsBeforeReplay")
                         .HasColumnType("integer");
 
                     b.Property<DateTimeOffset?>("CompletedAt")
@@ -112,6 +164,31 @@ namespace EventFlow.Infrastructure.Persistence.Migrations
                     b.ToTable("delivery_attempts", (string)null);
                 });
 
+            modelBuilder.Entity("EventFlow.Domain.Entities.DeliveryReplay", b =>
+                {
+                    b.Property<Guid>("DeliveryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AttemptsBeforeReplay")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RequestedByKeyId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("DeliveryId", "AttemptsBeforeReplay");
+
+                    b.HasIndex("DeliveryId", "TenantId");
+
+                    b.ToTable("delivery_replays", (string)null);
+                });
+
             modelBuilder.Entity("EventFlow.Domain.Entities.Endpoint", b =>
                 {
                     b.Property<Guid>("Id")
@@ -191,6 +268,26 @@ namespace EventFlow.Infrastructure.Persistence.Migrations
                     b.ToTable("tenants", (string)null);
                 });
 
+            modelBuilder.Entity("EventFlow.Application.Abstractions.Persistence.DeliveryOutboxMessage", b =>
+                {
+                    b.HasOne("EventFlow.Domain.Entities.Delivery", null)
+                        .WithOne()
+                        .HasForeignKey("EventFlow.Application.Abstractions.Persistence.DeliveryOutboxMessage", "DeliveryId", "TenantId")
+                        .HasPrincipalKey("EventFlow.Domain.Entities.Delivery", "Id", "TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("EventFlow.Application.Abstractions.Persistence.PublicationKey", b =>
+                {
+                    b.HasOne("EventFlow.Domain.Entities.Event", null)
+                        .WithMany()
+                        .HasForeignKey("EventId", "TenantId")
+                        .HasPrincipalKey("Id", "TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("EventFlow.Domain.Entities.Delivery", b =>
                 {
                     b.HasOne("EventFlow.Domain.Entities.Tenant", null)
@@ -223,6 +320,16 @@ namespace EventFlow.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("EventFlow.Domain.Entities.DeliveryReplay", b =>
+                {
+                    b.HasOne("EventFlow.Domain.Entities.Delivery", null)
+                        .WithMany("Replays")
+                        .HasForeignKey("DeliveryId", "TenantId")
+                        .HasPrincipalKey("Id", "TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("EventFlow.Domain.Entities.Endpoint", b =>
                 {
                     b.HasOne("EventFlow.Domain.Entities.Tenant", null)
@@ -244,6 +351,8 @@ namespace EventFlow.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("EventFlow.Domain.Entities.Delivery", b =>
                 {
                     b.Navigation("Attempts");
+
+                    b.Navigation("Replays");
                 });
 #pragma warning restore 612, 618
         }

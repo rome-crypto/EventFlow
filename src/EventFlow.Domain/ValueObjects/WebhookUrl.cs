@@ -4,6 +4,8 @@ namespace EventFlow.Domain.ValueObjects;
 
 public sealed class WebhookUrl : ValueObject
 {
+    public const int MaxLength = 2048;
+
     public string Value { get; }
 
     private WebhookUrl(string value)
@@ -29,7 +31,11 @@ public sealed class WebhookUrl : ValueObject
         if (string.IsNullOrWhiteSpace(uri.Host))
             throw new ArgumentException("Webhook URL must contain a host.");
 
-        return new WebhookUrl(uri.ToString());
+        var normalized = uri.ToString();
+        if (normalized.Length > MaxLength)
+            throw new ArgumentException($"Webhook URL cannot exceed {MaxLength} characters.");
+
+        return new WebhookUrl(normalized);
     }
 
     protected override IEnumerable<object?> GetEqualityComponents()

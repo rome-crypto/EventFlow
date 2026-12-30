@@ -257,6 +257,8 @@ public sealed class EventUseCaseTests
                 eventRepository,
                 endpointRepository,
                 deliveryRepository,
+                new FakeDeliveryOutbox(),
+                new UnusedPublicationKeys(),
                 unitOfWork,
                 new FixedTimeProvider(Now)),
             new GetEventHandler(
@@ -294,6 +296,27 @@ public sealed class EventUseCaseTests
         : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => utcNow;
+    }
+
+    private sealed class FakeDeliveryOutbox : IDeliveryOutbox
+    {
+        public Task AddAsync(DeliveryOutboxMessage message, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class UnusedPublicationKeys : IPublicationKeys
+    {
+        public Task LockAsync(TenantId tenantId, string key, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<PublicationKey?> FindAsync(TenantId tenantId, string key, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task AddAsync(PublicationKey publication, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     private sealed class FakeTenantRepository(
@@ -370,13 +393,17 @@ public sealed class EventUseCaseTests
 
         public Task<IReadOnlyList<Endpoint>> ListAsync(
             TenantId tenantId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            int offset = 0, int? limit = null)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
             IReadOnlyList<Endpoint> result = _endpoints
                 .Where(x => x.TenantId == tenantId && !x.IsDeleted)
                 .OrderByDescending(x => x.CreatedAt)
+                .ThenByDescending(x => x.Id.Value)
+                .Skip(offset)
+                .Take(limit ?? int.MaxValue)
                 .ToList();
 
             return Task.FromResult(result);
@@ -395,6 +422,11 @@ public sealed class EventUseCaseTests
     private sealed class FakeDeliveryRepository : IDeliveryRepository
     {
         public List<Delivery> Deliveries { get; } = [];
+
+        public Task<IReadOnlyList<Delivery>> ListAsync(
+            TenantId tenantId, int offset, int limit, CancellationToken cancellationToken = default,
+            EventId? eventId = null, EventFlow.Domain.Enums.DeliveryStatus? status = null) =>
+            throw new NotSupportedException();
 
         public Task<Delivery?> GetByIdAsync(
             TenantId tenantId,

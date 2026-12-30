@@ -4,7 +4,7 @@
 
 EventFlow explores how to deliver one event to several HTTP endpoints when each destination can fail independently.
 
-**Status** — Early development. The [solution](EventFlow.sln) defines the project boundaries and test projects. End-to-end delivery, persistence, broker integration, API behavior and security remain under development.
+**Status** — The first self-hosted delivery flow is verified locally: HTTPS API → PostgreSQL Outbox → RabbitMQ → signed HTTPS webhook. It includes idempotent publishing, delivery history, retries, and audited manual replay. Outbound delivery is limited to operator-approved receivers. See the [roadmap](docs/roadmap.md) for the remaining work.
 
 ## Why track deliveries separately?
 
@@ -24,7 +24,7 @@ The design assigns one `Delivery` to each event–endpoint pair. Each HTTP attem
 
 ## Build and test
 
-Run from the repository root with the .NET 10 SDK.
+Run from the repository root with the .NET 10 SDK and Docker for the integration tests.
 
 ```sh
 dotnet restore EventFlow.sln
@@ -42,7 +42,7 @@ See the [development guide](docs/development.md) for local containers and the [d
 
 Платформа асинхронной доставки событий во внешние HTTP endpoints.
 
-> Ранняя стадия разработки. Наличие проектов решения подтверждено; полноценная доставка, БД, broker, безопасность и API ещё требуют реализации.
+> Локально проверен сквозной сценарий: HTTPS API → PostgreSQL Outbox → RabbitMQ → подписанный webhook. Доступны идемпотентная публикация, история доставок и ручной повтор с аудитом. Worker отправляет только получателям, одобренным оператором. Подробности — в [roadmap](docs/roadmap.md).
 
 ## Проекты
 

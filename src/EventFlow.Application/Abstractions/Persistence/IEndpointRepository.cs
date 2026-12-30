@@ -12,7 +12,8 @@ public interface IEndpointRepository
 
     Task<IReadOnlyList<Endpoint>> ListAsync(
         TenantId tenantId,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        int offset = 0, int? limit = null);
 
     Task AddAsync(
         Endpoint endpoint,

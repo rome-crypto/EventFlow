@@ -1,12 +1,14 @@
 ﻿using EventFlow.Application.Abstractions.Persistence;
 using EventFlow.Application.Common;
 using EventFlow.Domain.ValueObjects;
+using Microsoft.Extensions.Logging;
 
 namespace EventFlow.Application.Features.Endpoints.Commands.UpdateEndpoint;
 
 public sealed class UpdateEndpointHandler(
     IEndpointRepository endpointRepository,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    ILogger<UpdateEndpointHandler>? logger = null)
 {
     public async Task<ApplicationResult<EndpointDto>> HandleAsync(
         UpdateEndpointCommand command,
@@ -45,11 +47,11 @@ public sealed class UpdateEndpointHandler(
                 "Endpoint was not found.");
         }
 
-        // Endpoint currently has no URL mutation method.
-        // This is intentionally a compile-time gap to address in Domain.
         endpoint.UpdateUrl(url);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        logger?.LogInformation("Updated endpoint {EndpointId} for tenant {TenantId}",
+            endpoint.Id.Value, endpoint.TenantId.Value);
 
         return ApplicationResult<EndpointDto>.Success(
             new EndpointDto(

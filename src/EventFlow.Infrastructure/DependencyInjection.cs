@@ -13,11 +13,17 @@ public static class DependencyInjection
         string connectionString)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+        return services.AddInfrastructure(_ => connectionString);
+    }
 
-        services.AddDbContext<EventFlowDbContext>(options =>
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services,
+        Func<IServiceProvider, string> connectionString)
+    {
+        services.AddDbContext<EventFlowDbContext>((provider, options) =>
         {
             options.UseNpgsql(
-                connectionString,
+                connectionString(provider),
                 npgsqlOptions =>
                 {
                     npgsqlOptions.MigrationsAssembly(
@@ -29,6 +35,9 @@ public static class DependencyInjection
         services.AddScoped<IEventRepository, EventRepository>();
         services.AddScoped<IEndpointRepository, EndpointRepository>();
         services.AddScoped<IDeliveryRepository, DeliveryRepository>();
+        services.AddScoped<IDeliveryOutbox, DeliveryOutbox>();
+        services.AddScoped<IPublicationKeys, PublicationKeys>();
+        services.AddScoped<IDeliveryProcessingStore, DeliveryProcessingStore>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         return services;

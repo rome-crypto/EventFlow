@@ -1,12 +1,14 @@
 ﻿using EventFlow.Application.Abstractions.Persistence;
 using EventFlow.Application.Common;
 using EventFlow.Domain.ValueObjects;
+using Microsoft.Extensions.Logging;
 
 namespace EventFlow.Application.Features.Endpoints.Commands.DeleteEndpoint;
 
 public sealed class DeleteEndpointHandler(
     IEndpointRepository endpointRepository,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    ILogger<DeleteEndpointHandler>? logger = null)
 {
     public async Task<ApplicationResult<bool>> HandleAsync(
         DeleteEndpointCommand command,
@@ -35,6 +37,8 @@ public sealed class DeleteEndpointHandler(
         endpoint.Delete();
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        logger?.LogInformation("Deleted endpoint {EndpointId} for tenant {TenantId}",
+            endpoint.Id.Value, endpoint.TenantId.Value);
 
         return ApplicationResult<bool>.Success(true);
     }

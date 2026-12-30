@@ -8,6 +8,7 @@ namespace EventFlow.Domain.Entities;
 public sealed class Delivery : AggregateRoot<DeliveryId>
 {
     private readonly List<DeliveryAttempt> _attempts = [];
+    private readonly List<DeliveryReplay> _replays = [];
 
     private Delivery() { }
 
@@ -20,6 +21,7 @@ public sealed class Delivery : AggregateRoot<DeliveryId>
     public DeliveryStatus Status { get; private set; }
 
     public int AttemptCount { get; private set; }
+    public int AttemptsBeforeReplay { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -31,6 +33,7 @@ public sealed class Delivery : AggregateRoot<DeliveryId>
 
     public IReadOnlyCollection<DeliveryAttempt> Attempts =>
         _attempts.AsReadOnly();
+    public IReadOnlyCollection<DeliveryReplay> Replays => _replays.AsReadOnly();
 
     private Delivery(
         DeliveryId id,
@@ -101,6 +104,20 @@ public sealed class Delivery : AggregateRoot<DeliveryId>
         NextAttemptAt = null;
 
         return attempt;
+    }
+
+    public void ScheduleReplay(string requestedByKeyId, DateTimeOffset requestedAt)
+    {
+        if (Status != DeliveryStatus.DeadLetter)
+            throw new InvalidOperationException("Only a dead-letter delivery can be replayed.");
+        ArgumentException.ThrowIfNullOrWhiteSpace(requestedByKeyId);
+
+        AttemptsBeforeReplay = AttemptCount;
+        Status = DeliveryStatus.RetryScheduled;
+        NextAttemptAt = requestedAt.ToUniversalTime();
+        CompletedAt = null;
+        LastError = null;
+        _replays.Add(new DeliveryReplay(Id, TenantId, AttemptCount, requestedByKeyId, requestedAt));
     }
 
     public void MarkAttemptSucceeded(
@@ -194,7 +211,8 @@ public sealed class Delivery : AggregateRoot<DeliveryId>
                 httpStatusCode,
                 utcCompletedAt));
 
-        if (AttemptCount >= retryPolicy.MaxAttempts)
+        var attemptsInCurrentRun = AttemptCount - AttemptsBeforeReplay;
+        if (attemptsInCurrentRun >= retryPolicy.MaxAttempts)
         {
             Status = DeliveryStatus.DeadLetter;
             CompletedAt = utcCompletedAt;
@@ -210,7 +228,7 @@ public sealed class Delivery : AggregateRoot<DeliveryId>
             return;
         }
 
-        var delay = retryPolicy.CalculateDelay(AttemptCount);
+        var delay = retryPolicy.CalculateDelay(attemptsInCurrentRun);
 
         var nextAttemptAt = utcCompletedAt.Add(delay);
 
@@ -232,7 +250,7 @@ public sealed class Delivery : AggregateRoot<DeliveryId>
             throw new InvalidOperationException(
                 $"Delivery is not in progress. Current status: {Status}.");
 
-        var attempt = _attempts.LastOrDefault();
+        var attempt = _attempts.SingleOrDefault(a => a.AttemptNumber == AttemptCount);
 
         if (attempt is null || attempt.Id != attemptId)
             throw new InvalidOperationException(

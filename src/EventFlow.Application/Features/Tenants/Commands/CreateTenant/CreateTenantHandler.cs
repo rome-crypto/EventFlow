@@ -1,13 +1,15 @@
 ﻿using EventFlow.Application.Abstractions.Persistence;
 using EventFlow.Application.Common;
 using EventFlow.Domain.Entities;
+using Microsoft.Extensions.Logging;
 
 namespace EventFlow.Application.Features.Tenants.Commands.CreateTenant;
 
 public sealed class CreateTenantHandler(
     ITenantRepository tenantRepository,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ILogger<CreateTenantHandler>? logger = null)
 {
     public async Task<ApplicationResult<TenantDto>> HandleAsync(
         CreateTenantCommand command,
@@ -36,6 +38,7 @@ public sealed class CreateTenantHandler(
             cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        logger?.LogInformation("Created tenant {TenantId}", tenant.Id.Value);
 
         return ApplicationResult<TenantDto>.Success(
             new TenantDto(

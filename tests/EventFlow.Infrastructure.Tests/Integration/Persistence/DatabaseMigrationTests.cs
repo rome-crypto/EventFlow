@@ -42,7 +42,10 @@ public sealed class DatabaseMigrationTests(
             "events",
             "endpoints",
             "deliveries",
-            "delivery_attempts"
+            "delivery_attempts",
+            "delivery_outbox",
+            "publication_keys",
+            "delivery_replays"
         };
 
         // Act & Assert

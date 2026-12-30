@@ -31,7 +31,7 @@ public sealed class EndpointConfiguration
             .HasConversion(
                 value => value.Value,
                 value => WebhookUrl.Create(value))
-            .HasMaxLength(2048)
+            .HasMaxLength(WebhookUrl.MaxLength)
             .IsRequired();
 
         builder.Property(x => x.IsActive)

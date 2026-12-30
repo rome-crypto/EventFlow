@@ -11,6 +11,27 @@ public sealed class UnitOfWorkTests(
     PostgreSqlFixture fixture)
 {
     [Fact]
+    public async Task CancellationAfterSave_RollsBackBeforeCommit()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var tenant = Tenant.Create("cancel-transaction", DateTimeOffset.UtcNow);
+        await using var db = fixture.CreateContext();
+        var unit = new UnitOfWork(db);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            unit.ExecuteInTransactionAsync(async token =>
+            {
+                db.Tenants.Add(tenant);
+                await unit.SaveChangesAsync(token);
+                cancellation.Cancel();
+                token.ThrowIfCancellationRequested();
+            }, cancellation.Token));
+
+        await using var verify = fixture.CreateContext();
+        Assert.Null(await verify.Tenants.FindAsync(tenant.Id));
+    }
+
+    [Fact]
     public async Task ExecuteInTransactionAsync_ShouldCommit_WhenOperationSucceeds()
     {
         // Arrange

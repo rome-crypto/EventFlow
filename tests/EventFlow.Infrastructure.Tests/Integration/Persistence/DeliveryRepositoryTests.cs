@@ -1,4 +1,5 @@
-﻿using EventFlow.Domain.Entities;
+﻿using EventFlow.Application.Features.Deliveries.Queries.ListDeliveries;
+using EventFlow.Domain.Entities;
 using EventFlow.Domain.ValueObjects;
 using EventFlow.Infrastructure.Persistence.Repositories;
 using EventFlow.Infrastructure.Tests.Integration.Fixtures;
@@ -10,7 +11,61 @@ namespace EventFlow.Infrastructure.Tests.Integration.Persistence;
 public sealed class DeliveryRepositoryTests(PostgreSqlFixture fixture)
 {
     [Fact]
-    public async Task AddAsync_ShouldPersistDeliveryWithAttempts()
+    public async Task ListDeliveries_FiltersBeforePagingAndOrdersEqualTimestamps()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var owner = Tenant.Create("delivery-list", now);
+        var other = Tenant.Create("delivery-other", now);
+        await using var db = fixture.CreateContext();
+        db.AddRange(owner, other);
+
+        Delivery Add(Tenant tenant, DateTimeOffset created)
+        {
+            var message = Event.Create(tenant.Id, EventType.Create("order.created"),
+                DeliveryPayload.Create("{}"), created, created);
+            var endpoint = Endpoint.Create(tenant.Id, WebhookUrl.Create("https://example.com"), created);
+            var delivery = Delivery.Create(tenant.Id, message.Id, endpoint.Id, created);
+            db.AddRange(message, endpoint, delivery);
+            return delivery;
+        }
+
+        var first = Add(owner, now);
+        var second = Add(owner, now);
+        var older = Add(owner, now.AddMinutes(-1));
+        Add(other, now.AddMinutes(1));
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var handler = new ListDeliveriesHandler(new DeliveryRepository(db));
+        var page = await handler.HandleAsync(new(owner.Id.Value, 0, 2));
+        var expected = new[] { first.Id.Value, second.Id.Value }.OrderDescending();
+        Assert.Equal(expected, page.Value!.Select(d => d.Id));
+        var last = await handler.HandleAsync(new(owner.Id.Value, 2, 2));
+        Assert.Equal(older.Id.Value, Assert.Single(last.Value!).Id);
+        Assert.Empty((await handler.HandleAsync(new(owner.Id.Value, 3))).Value!);
+        Assert.Empty(db.ChangeTracker.Entries());
+    }
+
+    [Fact]
+    public async Task AddAsync_ShouldPersistDeliveryWithAttempts() =>
+        await VerifyPersistenceAsync(fixture, restart: false);
+
+    [Fact]
+    public async Task DeliveryWithAttempts_ShouldSurvivePostgreSqlRestart()
+    {
+        var isolated = new PostgreSqlFixture();
+        try
+        {
+            await isolated.InitializeAsync();
+            await VerifyPersistenceAsync(isolated, restart: true);
+        }
+        finally
+        {
+            await isolated.DisposeAsync();
+        }
+    }
+
+    private static async Task VerifyPersistenceAsync(PostgreSqlFixture database, bool restart)
     {
         var now = DateTimeOffset.UtcNow;
 
@@ -41,7 +96,7 @@ public sealed class DeliveryRepositoryTests(PostgreSqlFixture fixture)
             now.AddSeconds(2),
             200);
 
-        await using (var context = fixture.CreateContext())
+        await using (var context = database.CreateContext())
         {
             await context.Tenants.AddAsync(tenant);
             await context.Events.AddAsync(@event);
@@ -54,7 +109,10 @@ public sealed class DeliveryRepositoryTests(PostgreSqlFixture fixture)
             await context.SaveChangesAsync();
         }
 
-        await using var verificationContext = fixture.CreateContext();
+        if (restart)
+            await database.RestartAsync();
+
+        await using var verificationContext = database.CreateContext();
 
         var verificationRepository =
             new DeliveryRepository(verificationContext);

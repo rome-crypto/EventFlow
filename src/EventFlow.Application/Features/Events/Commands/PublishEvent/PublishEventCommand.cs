@@ -4,4 +4,5 @@ public sealed record PublishEventCommand(
     Guid TenantId,
     string EventType,
     string Payload,
-    DateTimeOffset? OccurredAt = null);
+    DateTimeOffset? OccurredAt = null,
+    string? IdempotencyKey = null);

@@ -1,12 +1,14 @@
 ﻿using EventFlow.Application.Abstractions.Persistence;
 using EventFlow.Application.Common;
 using EventFlow.Domain.ValueObjects;
+using Microsoft.Extensions.Logging;
 
 namespace EventFlow.Application.Features.Endpoints.Commands.ActivateEndpoint;
 
 public sealed class ActivateEndpointHandler(
     IEndpointRepository endpointRepository,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    ILogger<ActivateEndpointHandler>? logger = null)
 {
     public async Task<ApplicationResult<EndpointDto>> HandleAsync(
         ActivateEndpointCommand command,
@@ -35,6 +37,8 @@ public sealed class ActivateEndpointHandler(
         endpoint.Activate();
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        logger?.LogInformation("Activated endpoint {EndpointId} for tenant {TenantId}",
+            endpoint.Id.Value, endpoint.TenantId.Value);
 
         return ApplicationResult<EndpointDto>.Success(
             new EndpointDto(

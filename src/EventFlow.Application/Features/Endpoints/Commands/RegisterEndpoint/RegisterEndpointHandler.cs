@@ -2,6 +2,7 @@
 using EventFlow.Application.Common;
 using EventFlow.Domain.Entities;
 using EventFlow.Domain.ValueObjects;
+using Microsoft.Extensions.Logging;
 
 namespace EventFlow.Application.Features.Endpoints.Commands.RegisterEndpoint;
 
@@ -9,7 +10,8 @@ public sealed class RegisterEndpointHandler(
     ITenantRepository tenantRepository,
     IEndpointRepository endpointRepository,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ILogger<RegisterEndpointHandler>? logger = null)
 {
     public async Task<ApplicationResult<EndpointDto>> HandleAsync(
         RegisterEndpointCommand command,
@@ -58,6 +60,8 @@ public sealed class RegisterEndpointHandler(
             cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        logger?.LogInformation("Registered endpoint {EndpointId} for tenant {TenantId}",
+            endpoint.Id.Value, endpoint.TenantId.Value);
 
         return ApplicationResult<EndpointDto>.Success(
             new EndpointDto(

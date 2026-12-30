@@ -35,6 +35,29 @@ public sealed class EndpointUseCaseTests
     // RegisterEndpoint
 
     [Fact]
+    public async Task EndpointCommands_RejectOversizedUrlsBeforePersistence()
+    {
+        var tenant = Tenant.Create("Test tenant", FixedUtcNow);
+        var tenants = new FakeTenantRepository();
+        await tenants.AddAsync(tenant);
+        var endpoints = new FakeEndpointRepository();
+        var unit = new FakeUnitOfWork();
+        var register = new RegisterEndpointHandler(tenants, endpoints, unit, new FixedTimeProvider(FixedUtcNow));
+        var update = new UpdateEndpointHandler(endpoints, unit);
+        var url = ValidUrl.PadRight(WebhookUrl.MaxLength, 'a');
+
+        var created = await register.HandleAsync(new(tenant.Id.Value, url));
+        Assert.True(created.IsSuccess);
+        var rejected = await register.HandleAsync(new(tenant.Id.Value, url + "a"));
+        var unchanged = await update.HandleAsync(new(tenant.Id.Value, created.Value!.Id, url + "a"));
+
+        Assert.Equal(ErrorCodes.Validation, rejected.Error?.Code);
+        Assert.Equal(ErrorCodes.Validation, unchanged.Error?.Code);
+        Assert.Equal(url, Assert.Single(endpoints.Endpoints).Url.Value);
+        Assert.Equal(1, unit.SaveChangesCount);
+    }
+
+    [Fact]
     public async Task RegisterEndpoint_ShouldCreateAndPersistEndpoint()
     {
         var tenantRepository = new FakeTenantRepository();
@@ -810,7 +833,8 @@ public sealed class EndpointUseCaseTests
 
         public Task<IReadOnlyList<Endpoint>> ListAsync(
             TenantId tenantId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            int offset = 0, int? limit = null)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -819,6 +843,9 @@ public sealed class EndpointUseCaseTests
                     endpoint.TenantId == tenantId &&
                     !endpoint.IsDeleted)
                 .OrderByDescending(endpoint => endpoint.CreatedAt)
+                .ThenByDescending(endpoint => endpoint.Id.Value)
+                .Skip(offset)
+                .Take(limit ?? int.MaxValue)
                 .ToList();
 
             return Task.FromResult(endpoints);
