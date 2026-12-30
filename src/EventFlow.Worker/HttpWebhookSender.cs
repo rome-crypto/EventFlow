@@ -23,7 +23,7 @@ internal sealed class HttpWebhookSender(
     public bool IsApproved(Guid tenantId, Guid endpointId, string url) =>
         FindReceiver(tenantId, endpointId, url) is not null;
 
-    public async Task<int> SendAsync(WebhookRequest request, CancellationToken cancellationToken)
+    public async Task<WebhookResponse> SendAsync(WebhookRequest request, CancellationToken cancellationToken)
     {
         var receiver = FindReceiver(request.TenantId, request.EndpointId, request.Url)
             ?? throw new HttpRequestException("Webhook receiver is not approved by the operator.");
@@ -48,8 +48,12 @@ internal sealed class HttpWebhookSender(
         using var response = await client.SendAsync(
             message, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         var status = (int)response.StatusCode;
-        return status is >= 100 and <= 599
-            ? status : throw new HttpRequestException("Webhook returned an invalid HTTP status.");
+        if (status is < 100 or > 599)
+            throw new HttpRequestException("Webhook returned an invalid HTTP status.");
+
+        var retryAfter = response.Headers.RetryAfter;
+        var delay = retryAfter?.Delta ?? (retryAfter?.Date - clock.GetUtcNow());
+        return new WebhookResponse(status, delay);
     }
 
     public void Dispose() => client.Dispose();

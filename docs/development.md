@@ -23,9 +23,17 @@
 
 ## Локальная инфраструктура
 
-Запуск контейнеров:
+Запуск локальной инфраструктуры:
 
-    docker compose up -d
+    docker compose up -d --wait postgres rabbitmq
+
+Для запуска контейнера API создайте игнорируемый Git-файл `.env.api`.
+Укажите `ConnectionStrings__EventFlow` с адресом `postgres:5432` и добавьте
+выданную оператором конфигурацию `ApiKeys__...`. Сначала примените миграции
+с хоста по инструкции ниже, затем выполните `docker compose up -d api`.
+API стартует с одним PostgreSQL. `http://127.0.0.1:8080/health/ready`
+проверяет готовность локального контейнера. Для запросов с ключом используйте
+HTTPS-вариант ниже или доверенный TLS-прокси.
 
 Остановка контейнеров:
 
@@ -168,6 +176,8 @@ dotnet run --project src/EventFlow.Api --no-launch-profile -- inspect-event <ten
 `Webhook__MaxRetrySeconds` и `Webhook__LeaseSeconds` должны быть согласованы
 между экземплярами Worker. Неутверждённый или сменивший адрес получатель
 ожидает настройки оператора без расхода попыток.
+
+For HTTP 429 and 503, a valid `Retry-After` delay (seconds or HTTP date) may extend the configured exponential backoff up to `Webhook__MaxRetrySeconds`. The usual backoff applies if the header is missing, invalid, expired or shorter. The configured attempt limit still applies.
 
 ### Чтение истории через API
 

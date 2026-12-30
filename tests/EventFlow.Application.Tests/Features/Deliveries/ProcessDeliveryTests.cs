@@ -48,6 +48,22 @@ public sealed class ProcessDeliveryTests
         Assert.Null(fixture.Delivery.NextAttemptAt);
     }
 
+    [Theory]
+    [InlineData(429, 12, 12)]
+    [InlineData(503, 7200, 60)]
+    [InlineData(429, 1, 3)]
+    [InlineData(503, -1, 3)]
+    [InlineData(302, 30, 3)]
+    public async Task RetryAfterCanOnlyRaiseTheDelayWithinPolicy(int status, int retryAfter, int expected)
+    {
+        var fixture = new Fixture { FirstResponse = new(status, TimeSpan.FromSeconds(retryAfter)) };
+        var command = new ProcessDeliveryCommand(fixture.Delivery.TenantId.Value, fixture.Delivery.Id.Value);
+        var result = await fixture.Handler.HandleAsync(command);
+
+        Assert.Equal(ProcessingOutcome.RetryScheduled, result.Value);
+        Assert.Equal(fixture.Now.AddSeconds(expected), fixture.Delivery.NextAttemptAt);
+    }
+
     private sealed class Fixture : TimeProvider, IDeliveryProcessingStore, IWebhookSender,
         IEventRepository, IEndpointRepository
     {
@@ -60,6 +76,7 @@ public sealed class ProcessDeliveryTests
         public Delivery Delivery { get; }
         public List<WebhookRequest> Sent { get; } = [];
         public ProcessDeliveryHandler Handler { get; }
+        public WebhookResponse FirstResponse { get; init; } = new(503);
 
         public Fixture()
         {
@@ -90,13 +107,13 @@ public sealed class ProcessDeliveryTests
 
         public bool IsApproved(Guid tenantId, Guid endpointId, string url) => true;
 
-        public Task<int> SendAsync(WebhookRequest request, CancellationToken cancellationToken)
+        public Task<WebhookResponse> SendAsync(WebhookRequest request, CancellationToken cancellationToken)
         {
             Assert.Equal(Token, cancellationToken);
             Assert.False(_locked);
             Assert.Equal(DeliveryStatus.InProgress, Delivery.Status);
             Sent.Add(request);
-            return Task.FromResult(Sent.Count == 1 ? 503 : 204);
+            return Task.FromResult(Sent.Count == 1 ? FirstResponse : new WebhookResponse(204));
         }
 
         public Task<Event?> GetByIdAsync(TenantId tenantId, EventId eventId,

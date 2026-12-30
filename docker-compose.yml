@@ -46,6 +46,9 @@ services:
       context: .
       dockerfile: src/EventFlow.Api/Dockerfile
     restart: unless-stopped
+    env_file:
+      - path: .env.api
+        required: false
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:8080
@@ -53,8 +56,6 @@ services:
       - "127.0.0.1:8080:8080"
     depends_on:
       postgres:
-        condition: service_healthy
-      rabbitmq:
         condition: service_healthy
 
   worker:

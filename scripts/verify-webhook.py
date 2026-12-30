@@ -2,6 +2,7 @@
 
 import base64
 from contextlib import ExitStack
+from datetime import datetime
 import hashlib
 import hmac
 import json
@@ -9,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import socket
 import ssl
 import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -40,10 +42,12 @@ def eventually(probe, description, timeout=40):
 
 def container(stack, image, port, variables):
     flags = [arg for name in variables for arg in ("-e", name)]
-    instance = command("docker", "run", "--rm", "-d", *flags, "-p", f"127.0.0.1::{port}", image,
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        host_port = listener.getsockname()[1]
+    instance = command("docker", "run", "-d", *flags, "-p", f"127.0.0.1:{host_port}:{port}", image,
                        env={**os.environ, **variables}).stdout.strip()
-    stack.callback(command, "docker", "stop", instance, check=False)
-    host_port = command("docker", "port", instance, f"{port}/tcp").stdout.strip().rsplit(":", 1)[1]
+    stack.callback(command, "docker", "rm", "-fv", instance, check=False)
     return instance, host_port
 
 
@@ -102,6 +106,8 @@ def start_receiver(stack, certificate, private_key, signing_key):
             self.send_response(code)
             if code == 302:
                 self.send_header("Location", "/not-approved")
+            if code == 503:
+                self.send_header("Retry-After", "3")
             self.send_header("Content-Length", "0")
             self.end_headers()
 
@@ -126,9 +132,6 @@ def verify(stack):
     eventually(lambda: command("docker", "exec", pg, "pg_isready", "-h", "127.0.0.1",
                                "-U", "smoke", "-d", "smoke", check=False).returncode == 0,
                "PostgreSQL readiness")
-    _, rabbit_port = container(stack, "rabbitmq:4.2-alpine", 5672, {
-        "RABBITMQ_DEFAULT_USER": "smoke", "RABBITMQ_DEFAULT_PASS": rabbit_password,
-    })
     env = {**os.environ, "DOTNET_ENVIRONMENT": "Production", "ASPNETCORE_ENVIRONMENT": "Production"}
     env["ConnectionStrings__EventFlow"] = (
         f"Host=127.0.0.1;Port={pg_port};Database=smoke;Username=smoke;Password={pg_password};"
@@ -169,17 +172,21 @@ def verify(stack):
         headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
         outgoing = Request(root + path, headers=headers,
                            data=json.dumps(data).encode() if data is not None else None)
-        with urlopen(outgoing, timeout=5, context=tls) as response:
+        with urlopen(outgoing, timeout=20, context=tls) as response:
             assert response.status == status, f"{path}: expected HTTP {status}, received {response.status}"
-            return json.load(response)
+            return json.load(response) if response.headers.get_content_type() == "application/json" else None
 
     def publish(scenario):
         return request("/api/v1/events", publish_key, 202, {
             "eventType": "smoke.created", "payload": {"scenario": scenario},
         })["id"]
 
+    request("/health/ready", publish_key, 200)
     pending_event = publish("retry")
-    command("docker", "pause", pg)
+    _, rabbit_port = container(stack, "rabbitmq:4.2-alpine", 5672, {
+        "RABBITMQ_DEFAULT_USER": "smoke", "RABBITMQ_DEFAULT_PASS": rabbit_password,
+    })
+    command("docker", "stop", pg)
     worker_log = temp / "worker.log"
     try:
         worker = start_host(stack, WORKER, {
@@ -194,7 +201,7 @@ def verify(stack):
             assert worker.poll() is None, "Worker exited during PostgreSQL outage"
             return "Delivery recovery loop will retry" in worker_log.read_text()
 
-        eventually(waiting_for_postgres, "Worker retries while PostgreSQL is paused")
+        eventually(waiting_for_postgres, "Worker retries while PostgreSQL is stopped")
         try:
             with urlopen(root + "/health/ready", timeout=15, context=tls) as response:
                 raise AssertionError(f"Expected HTTP 503 while PostgreSQL was unavailable, got {response.status}")
@@ -202,7 +209,7 @@ def verify(stack):
             assert error.code == 503
             error.close()
     finally:
-        command("docker", "unpause", pg)
+        command("docker", "start", pg)
 
     def assert_delivery(scenario, event_id, terminal, codes):
 
@@ -220,9 +227,12 @@ def verify(stack):
                           for attempt in attempts], f"{scenario}: wrong destination, identity, or signature"
         assert len({attempt["id"] for attempt in attempts}) == len(codes)
         print(f"Verified signed HTTPS: {codes} -> {terminal}")
+        return attempts
 
-    assert_delivery("retry", pending_event, "Succeeded", [503, 204])
-    print("Verified that the same Worker recovered after PostgreSQL resumed")
+    first, second = assert_delivery("retry", pending_event, "Succeeded", [503, 204])
+    delay = datetime.fromisoformat(second["startedAt"]) - datetime.fromisoformat(first["completedAt"])
+    assert delay.total_seconds() >= 2.99, f"Retry-After was ignored: {delay}"
+    print("Verified ingress before RabbitMQ started and Worker recovery after PostgreSQL restarted")
     assert_delivery("redirect", publish("redirect"), "DeadLetter", [302, 302])
 
 

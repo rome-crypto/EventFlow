@@ -329,11 +329,11 @@ public sealed class DeliveryWorkerTests(PostgreSqlFixture database)
         public bool IsApproved(Guid tenantId, Guid endpointId, string url) =>
             tenantId == tenant.Value && endpointId == endpoint.Value;
 
-        public Task<int> SendAsync(WebhookRequest request, CancellationToken cancellationToken)
+        public Task<WebhookResponse> SendAsync(WebhookRequest request, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             Requests.Enqueue(request);
-            return Task.FromResult(Interlocked.Increment(ref attemptCount) == 1 ? firstResponse : secondResponse);
+            return Task.FromResult(new WebhookResponse(Interlocked.Increment(ref attemptCount) == 1 ? firstResponse : secondResponse));
         }
     }
 
@@ -354,13 +354,13 @@ public sealed class DeliveryWorkerTests(PostgreSqlFixture database)
         public bool IsApproved(Guid tenantId, Guid endpointId, string url) =>
             tenantId == tenant.Value && endpointId == endpoint.Value;
 
-        public async Task<int> SendAsync(WebhookRequest request, CancellationToken cancellationToken)
+        public async Task<WebhookResponse> SendAsync(WebhookRequest request, CancellationToken cancellationToken)
         {
             if (FirstAttempt.TrySetResult(request))
                 await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
 
             SecondAttempt.TrySetResult(request);
-            return 204;
+            return new WebhookResponse(204);
         }
     }
 

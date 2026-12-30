@@ -65,8 +65,8 @@ public sealed class ApplicationCompositionTests(PostgreSqlFixture database)
     private sealed class Sender : IWebhookSender
     {
         public bool IsApproved(Guid tenantId, Guid endpointId, string url) => true;
-        public Task<int> SendAsync(WebhookRequest request, CancellationToken cancellationToken) =>
-            Task.FromResult(204);
+        public Task<WebhookResponse> SendAsync(WebhookRequest request, CancellationToken cancellationToken) =>
+            Task.FromResult(new WebhookResponse(204));
     }
 
     private sealed class Log : ILoggerProvider, ILogger
