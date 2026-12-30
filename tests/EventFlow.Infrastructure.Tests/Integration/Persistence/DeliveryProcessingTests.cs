@@ -214,11 +214,11 @@ public sealed class DeliveryProcessingTests(PostgreSqlFixture database)
         public TaskCompletionSource Started { get; set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public Func<Task<int>> Send { get; set; } = () => throw new InvalidOperationException();
 
-        public Task<int> SendAsync(WebhookRequest request, CancellationToken cancellationToken)
+        public async Task<WebhookResponse> SendAsync(WebhookRequest request, CancellationToken cancellationToken)
         {
             Requests.Add(request);
             Started.TrySetResult();
-            return Send();
+            return new WebhookResponse(await Send());
         }
     }
 }

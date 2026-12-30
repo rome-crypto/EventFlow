@@ -148,7 +148,8 @@ public sealed class Delivery : AggregateRoot<DeliveryId>
         DateTimeOffset completedAt,
         RetryPolicy retryPolicy,
         string errorMessage,
-        int? httpStatusCode = null)
+        int? httpStatusCode = null,
+        TimeSpan? retryAfter = null)
     {
         ArgumentNullException.ThrowIfNull(retryPolicy);
 
@@ -164,7 +165,8 @@ public sealed class Delivery : AggregateRoot<DeliveryId>
             completedAt,
             retryPolicy,
             errorMessage,
-            httpStatusCode);
+            httpStatusCode,
+            retryAfter);
     }
 
     public void HandleTimedOutAttempt(
@@ -188,6 +190,7 @@ public sealed class Delivery : AggregateRoot<DeliveryId>
             completedAt,
             retryPolicy,
             normalizedError,
+            null,
             null);
     }
 
@@ -196,7 +199,8 @@ public sealed class Delivery : AggregateRoot<DeliveryId>
         DateTimeOffset completedAt,
         RetryPolicy retryPolicy,
         string errorMessage,
-        int? httpStatusCode)
+        int? httpStatusCode,
+        TimeSpan? retryAfter)
     {
         var utcCompletedAt = completedAt.ToUniversalTime();
 
@@ -229,6 +233,9 @@ public sealed class Delivery : AggregateRoot<DeliveryId>
         }
 
         var delay = retryPolicy.CalculateDelay(attemptsInCurrentRun);
+
+        if (retryAfter is { } requestedDelay && requestedDelay > delay)
+            delay = requestedDelay > retryPolicy.MaxDelay ? retryPolicy.MaxDelay : requestedDelay;
 
         var nextAttemptAt = utcCompletedAt.Add(delay);
 

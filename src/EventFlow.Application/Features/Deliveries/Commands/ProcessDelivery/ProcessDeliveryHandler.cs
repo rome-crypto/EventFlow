@@ -135,14 +135,15 @@ public sealed class ProcessDeliveryHandler(
             return ProcessingOutcome.Superseded;
 
         var now = clock.GetUtcNow();
+        var status = response.Http?.StatusCode;
         if (response.TimedOut)
             delivery.HandleTimedOutAttempt(attemptId, now, retryPolicy);
-        else if (response.Status is >= 200 and < 300)
-            delivery.MarkAttemptSucceeded(attemptId, now, response.Status.Value);
+        else if (status is >= 200 and < 300)
+            delivery.MarkAttemptSucceeded(attemptId, now, status.Value);
         else
             delivery.HandleFailedAttempt(attemptId, now, retryPolicy,
-                response.Status is null ? "Webhook transport failed." : "Webhook returned non-success status.",
-                response.Status);
+                status is null ? "Webhook transport failed." : "Webhook returned non-success status.",
+                status, status is 429 or 503 ? response.Http?.RetryAfter : null);
         return Outcome(delivery);
     }
 
@@ -157,5 +158,5 @@ public sealed class ProcessDeliveryHandler(
     private abstract record Claim;
     private sealed record Skipped(ProcessingOutcome Outcome) : Claim;
     private sealed record Reserved(DeliveryAttemptId AttemptId, WebhookRequest Request) : Claim;
-    private sealed record Response(int? Status, bool TimedOut);
+    private sealed record Response(WebhookResponse? Http, bool TimedOut);
 }
